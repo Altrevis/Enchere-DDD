@@ -119,15 +119,11 @@ Un invariant est une condition qui doit être vraie **à tout moment**. Chaque i
 
 ## 6. Agrégats et racines
 
-Un **agrégat** est un groupe d'objets qui doivent toujours rester cohérents ensemble. On ne le modifie qu'en passant par sa **racine**, qui vérifie les règles à chaque changement.
-
 | Agrégat | Racine | Contient | Garantit |
 |---|---|---|---|
 | **Vente** | Vente | L'objet vendu, les enchères, les conditions, le statut et le résultat de la vente | Toutes les règles d'une vente : enchères valides, période, prolongation, annulation, attribution (INV-01 à INV-10) |
 | **Client** | Client | Email, mot de passe, carte d'identité | Un compte valide et un seul par personne (INV-11) |
 | **Administrateur** | Administrateur | Identité de l'employé | — |
-
-Un agrégat n'en contient jamais un autre : une vente garde seulement **l'identifiant** de son vendeur et de ses enchérisseurs, pas leur compte complet.
 
 ### Actions sur une vente
 
