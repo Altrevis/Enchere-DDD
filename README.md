@@ -17,8 +17,6 @@ L'objectif est de concevoir puis de réaliser le modèle métier de cette applic
 
 ### 2.1 Entités
 
-Une entité a une identité propre, qui reste la même pendant tout son cycle de vie, même si ses attributs changent.
-
 | Entité | Description | Agrégat (voir partie 6) |
 |---|---|---|
 | **Vente** | Mise aux enchères d'un objet par un vendeur, selon ses conditions. Elle a un statut qui évolue (voir partie 8). | **Racine** de l'agrégat Vente |
@@ -30,6 +28,7 @@ Une entité a une identité propre, qui reste la même pendant tout son cycle de
 **Vendeur** et **Enchérisseur** ne sont pas des entités, mais des **rôles** qu'un `Client` joue sur une vente donnée :
 - **Vendeur** : le client qui a créé la vente. La `Vente` garde son `ClientId`.
 - **Enchérisseur** : un client qui dépose une enchère sur une vente dont il n'est pas le vendeur. Chaque `Enchere` garde son `ClientId`.
+- **Administrateur**
 
 Un même client peut donc être vendeur sur une vente et enchérisseur sur une autre.
 
