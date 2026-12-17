@@ -1,6 +1,7 @@
 # Développeur du projet:
-## Leo BENAZETH M1 Full Stack
-## Enzo LIGEOUR M1 Full Stack
+Leo BENAZETH M1 Full Stack
+Enzo LIGEOUR M1 Full Stack
+Omar AMRI M1 Full Stack
 
 # Conceptualisation
 
@@ -20,7 +21,7 @@ Une entité a une identité propre, qui reste la même pendant tout son cycle de
 
 | Entité | Description | Agrégat (voir partie 6) |
 |---|---|---|
-| **Vente** | Mise aux enchères d'un objet par un vendeur, selon ses conditions. Elle a un statut qui évolue (voir partie 7). | **Racine** de l'agrégat Vente |
+| **Vente** | Mise aux enchères d'un objet par un vendeur, selon ses conditions. Elle a un statut qui évolue (voir partie 8). | **Racine** de l'agrégat Vente |
 | **Enchère** | Offre d'un montant déposée par un enchérisseur, à un instant donné, sur une vente. | Dans l'agrégat Vente |
 | **Objet** | Bien mis en vente (titre, description). | Dans l'agrégat Vente |
 | **Client** | Toute personne inscrite sur la plateforme. Il peut créer des ventes et enchérir sur celles des autres. | **Racine** de l'agrégat Client |
@@ -148,7 +149,20 @@ Ces règles portent sur **plusieurs agrégats** : elles ne peuvent donc pas êtr
 | `DetectionComptesMultiples` | Compare les adresses IP du vendeur et de l'enchérisseur avant `vente.encherir(...)`. Refuse l'enchère s'il les considère comme la même personne. | RG-03, RG-07 |
 | `VerificationSolvabilite` | Interroge le système de paiement (via une interface du domaine) pour savoir si un client peut payer un montant. Il est appelé au dépôt de l'enchère, puis à la clôture pour chaque enchérisseur examiné (du plus offrant au moins offrant). | RG-11, RG-14 |
 
-## 7. Cycle de vie d'une vente
+## 7. Diagramme des concepts métier
+
+![Diagramme métier](<Diagramme métier.png>)
+
+Relations principales :
+
+- Un **Client** crée 0 à n **Ventes**, dont il est le vendeur.
+- Un **Client** dépose 0 à n **Enchères**, en tant qu'enchérisseur, sur les ventes des autres.
+- Un **Administrateur** valide ou refuse 0 à n **Ventes**.
+- Une **Vente** porte sur 1 **Objet** et reçoit 0 à n **Enchères**.
+- Une **Vente** a 1 **ConditionsVente** (prix de départ, incrément minimal, prix de réserve optionnel, **PeriodeVente**), 1 **StatutVente** et, une fois clôturée, 1 **ResultatVente**.
+- Une **Enchère** a 1 **Montant**, exprimé dans la même devise que les conditions de la vente.
+
+## 8. Cycle de vie d'une vente
 
 ```mermaid
 stateDiagram-v2
@@ -193,7 +207,7 @@ stateDiagram-v2
 
 *Refusée*, *Annulée* et *Clôturée* sont des **états finaux** (INV-09).
 
-## 8. Justification des choix de conception
+## 9. Justification des choix de conception
 
 1. **Les enchères font partie de l'agrégat `Vente`.** Les règles importantes (montant minimal, période, prolongation, annulation, attribution) dépendent à la fois des conditions de la vente **et** de toutes les enchères déjà acceptées. Pour qu'elles restent vraies, elles doivent être vérifiées dans une seule transaction, donc dans un seul agrégat. Contrepartie : deux enchères simultanées sur la même vente sont traitées l'une après l'autre, avec un contrôle de version (verrouillage optimiste). C'est voulu : deux enchères ne doivent jamais être acceptées en même temps sur la même « meilleure enchère ».
 2. **Vendeur et Enchérisseur sont des rôles, pas des agrégats.** Un même client peut être vendeur sur une vente et enchérisseur sur une autre. La `Vente` garde seulement des `ClientId` (le vendeur, et l'enchérisseur de chaque enchère). On évite ainsi de dupliquer le client et on respecte la règle « entre agrégats, on se référence par identifiant ».
