@@ -153,15 +153,6 @@ Ces règles portent sur **plusieurs agrégats** : elles ne peuvent donc pas êtr
 
 ![Diagramme métier](<Diagramme métier.png>)
 
-Relations principales :
-
-- Un **Client** crée 0 à n **Ventes**, dont il est le vendeur.
-- Un **Client** dépose 0 à n **Enchères**, en tant qu'enchérisseur, sur les ventes des autres.
-- Un **Administrateur** valide ou refuse 0 à n **Ventes**.
-- Une **Vente** porte sur 1 **Objet** et reçoit 0 à n **Enchères**.
-- Une **Vente** a 1 **ConditionsVente** (prix de départ, incrément minimal, prix de réserve optionnel, **PeriodeVente**), 1 **StatutVente** et, une fois clôturée, 1 **ResultatVente**.
-- Une **Enchère** a 1 **Montant**, exprimé dans la même devise que les conditions de la vente.
-
 ## 8. Cycle de vie d'une vente
 
 ```mermaid
