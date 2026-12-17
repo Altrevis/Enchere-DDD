@@ -1,0 +1,37 @@
+{
+  "name": "enchere-ddd",
+  "version": "1.0.0",
+  "description": "Plateforme de vente aux enchères – modèle métier DDD avec Express",
+  "main": "src/demarrage/serveur.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:integration": "vitest run tests/integration",
+    "test:scenarios": "vitest run tests/scenarios",
+    "test:unitaires": "vitest run tests/unitaires",
+    "start": "node --env-file-if-exists=.env src/demarrage/serveur.js",
+    "dev": "node --watch --env-file-if-exists=.env src/demarrage/serveur.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Altrevis/Enchere-DDD.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Altrevis/Enchere-DDD/issues"
+  },
+  "homepage": "https://github.com/Altrevis/Enchere-DDD#readme",
+  "type": "module",
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  }
+}
