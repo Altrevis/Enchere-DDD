@@ -145,7 +145,7 @@ Deux vérifications ont besoin d'informations que l'agrégat n'a pas. Elles sont
 
 ## 7. Diagramme des concepts métier
 
-![Diagramme métier](<Diagramme métier.png>)
+![Diagramme métier](<documentation/Diagramme métier.png>)
 
 ## 8. Cycle de vie d'une vente
 
