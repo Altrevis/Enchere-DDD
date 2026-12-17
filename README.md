@@ -68,36 +68,36 @@ Un même client peut donc être vendeur sur une vente et enchérisseur sur une a
 
 ### 4.1 Inscription et comptes
 
-- **RG-01** — L'inscription se fait avec une adresse email, un mot de passe et la confirmation de ce mot de passe. Les deux mots de passe doivent être identiques.
-- **RG-02** — Toute personne inscrite est un client. Elle devient vendeur uniquement sur les ventes qu'elle crée et enrichisseur si elle enrichie sur une enchère.
-- **RG-03** — La plateforme détecte les comptes multiples (analyse des adresses IP) afin d'empêcher un vendeur d'enchérir sur sa propre vente via un second compte.
+- **RG-01** L'inscription se fait avec une adresse email, un mot de passe et la confirmation de ce mot de passe. Les deux mots de passe doivent être identiques.
+- **RG-02** Toute personne inscrite est un client. Elle devient vendeur uniquement sur les ventes qu'elle crée et enrichisseur si elle enrichie sur une enchère.
+- **RG-03** La plateforme détecte les comptes multiples (analyse des adresses IP) afin d'empêcher un vendeur d'enchérir sur sa propre vente via un second compte.
 
 ### 4.2 Création et validation d'une vente
 
-- **RG-04** — Chaque vente possède obligatoirement un **prix de départ**, un **incrément minimal**, une **date d'ouverture** et une **date de clôture**, définis par le vendeur à la création.
-- **RG-05** — Le vendeur peut définir un **prix de réserve**, en dessous duquel il refuse de céder son objet.
-- **RG-06** — Une vente proposée par un client doit être **acceptée par un administrateur** avant d'être publiée. L'administrateur peut la refuser.
+- **RG-04** Chaque vente possède obligatoirement un **prix de départ**, un **incrément minimal**, une **date d'ouverture** et une **date de clôture**, définis par le vendeur à la création.
+- **RG-05** Le vendeur peut définir un **prix de réserve**, en dessous duquel il refuse de céder son objet.
+- **RG-06** Une vente proposée par un client doit être **acceptée par un administrateur** avant d'être publiée. L'administrateur peut la refuser.
 
 ### 4.3 Dépôt d'une enchère
 
-- **RG-07** — Un vendeur ne peut pas enchérir sur une vente dont il est à l'origine (y compris via un compte multiple, voir RG-03).
-- **RG-08** — Une enchère ne peut être déposée que pendant la période d'ouverture de la vente : ni avant la date d'ouverture, ni après la date de clôture.
-- **RG-09** — La première enchère doit être **supérieure ou égale au prix de départ**.
-- **RG-10** — Toute enchère suivante doit dépasser la meilleure enchère existante d'un montant **au moins égal à l'incrément minimal**.
-- **RG-11** — L'enchérisseur doit disposer des fonds nécessaires pour payer le montant de son enchère.
+- **RG-07** Un vendeur ne peut pas enchérir sur une vente dont il est à l'origine (y compris via un compte multiple, voir RG-03).
+- **RG-08** Une enchère ne peut être déposée que pendant la période d'ouverture de la vente : ni avant la date d'ouverture, ni après la date de clôture.
+- **RG-09** La première enchère doit être **supérieure ou égale au prix de départ**.
+- **RG-10** Toute enchère suivante doit dépasser la meilleure enchère existante d'un montant **au moins égal à l'incrément minimal**.
+- **RG-11** L'enchérisseur doit disposer des fonds nécessaires pour payer le montant de son enchère.
 
 ### 4.4 Prolongation
 
-- **RG-12** — Toute enchère acceptée dans les **deux dernières minutes** d'une vente repousse sa date de clôture de **deux minutes**. Cette règle peut s'appliquer autant de fois que nécessaire au cours d'une même vente.
+- **RG-12** Toute enchère acceptée dans les **deux dernières minutes** d'une vente repousse sa date de clôture de **deux minutes**. Cette règle peut s'appliquer autant de fois que nécessaire au cours d'une même vente.
 
 ### 4.5 Annulation
 
-- **RG-13** — Le vendeur peut annuler sa vente **tant qu'aucune enchère n'a été acceptée** et que la vente **n'est pas clôturée**.
+- **RG-13** Le vendeur peut annuler sa vente **tant qu'aucune enchère n'a été acceptée** et que la vente **n'est pas clôturée**.
 
 ### 4.6 Clôture et attibution
 
-- **RG-14** — À la clôture, l'objet est attribué à **l'enchérisseur ayant fait l'offre la plus haute parmi ceux qui peuvent payer**, au montant de sa propre meilleure enchère, à condition que ce montant atteigne le prix de réserve s'il existe. Si le meilleur enchérisseur ne peut pas payer, on passe au suivant, et ainsi de suite.
-- **RG-15** — Si aucune enchère n'a été déposée, ou si aucun enchérisseur solvable n'a proposé un montant atteignant le prix de réserve, la vente se termine **sans acquéreur** et l'objet n'est pas vendu.
+- **RG-14** À la clôture, l'objet est attribué à **l'enchérisseur ayant fait l'offre la plus haute parmi ceux qui peuvent payer**, au montant de sa propre meilleure enchère, à condition que ce montant atteigne le prix de réserve s'il existe. Si le meilleur enchérisseur ne peut pas payer, on passe au suivant, et ainsi de suite.
+- **RG-15** Si aucune enchère n'a été déposée, ou si aucun enchérisseur solvable n'a proposé un montant atteignant le prix de réserve, la vente se termine **sans acquéreur** et l'objet n'est pas vendu.
 
 ## 5. Invariants métier
 
@@ -185,16 +185,6 @@ stateDiagram-v2
     Annulee --> [*]
     Cloturee --> [*]
 ```
-
-| Depuis | Événement / commande | Vers | Condition |
-|---|---|---|---|
-| — | `creer` (vendeur) | En attente de validation | Conditions valides (INV-01) |
-| En attente de validation | `refuser` (admin) | Refusée | — |
-| En attente de validation | `valider` (admin) | Programmée | Date de clôture encore à venir |
-| Programmée | date d'ouverture atteinte | Ouverte | — |
-| Ouverte | `encherir` | Ouverte | INV-04 à INV-06 ; prolongation si INV-07 |
-| Ouverte | date de clôture atteinte | Clôturée (Attribuée / Sans acquéreur) | Résultat calculé selon INV-10 |
-| En attente, Programmée, Ouverte | `annuler` (vendeur) | Annulée | Aucune enchère acceptée (INV-08) |
 
 *Refusée*, *Annulée* et *Clôturée* sont des **états finaux** (INV-09).
 
