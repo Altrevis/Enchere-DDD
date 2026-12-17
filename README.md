@@ -119,35 +119,33 @@ Un invariant est une condition qui doit être vraie **à tout moment**. Chaque i
 
 ## 6. Agrégats et racines
 
-### 6.1 Agrégats
+Un **agrégat** est un groupe d'objets qui doivent toujours rester cohérents ensemble. On ne le modifie qu'en passant par sa **racine**, qui vérifie les règles à chaque changement.
 
-| Agrégat | Racine | Contenu | Invariants protégés | Références externes (par identifiant) |
-|---|---|---|---|---|
-| **Vente** | `Vente` | Entités `Enchere` et `Objet` ; objets valeurs `ConditionsVente`, `PeriodeVente`, `StatutVente`, `ResultatVente` | INV-01 à INV-10 | `ClientId` du vendeur, `ClientId` de chaque enchérisseur, `AdministrateurId` du validateur |
-| **Client** | `Client` | Objets valeurs `Email`, `MotDePasse`, `CarteIdentite` | INV-11 | — |
-| **Administrateur** | `Administrateur` | Identité et email de l'employé | — | — |
+| Agrégat | Racine | Contient | Garantit |
+|---|---|---|---|
+| **Vente** | Vente | L'objet vendu, les enchères, les conditions, le statut et le résultat de la vente | Toutes les règles d'une vente : enchères valides, période, prolongation, annulation, attribution (INV-01 à INV-10) |
+| **Client** | Client | Email, mot de passe, carte d'identité | Un compte valide et un seul par personne (INV-11) |
+| **Administrateur** | Administrateur | Identité de l'employé | — |
 
-`Enchere` et `Objet` sont des entités, car elles ont une identité, mais elles **ne sont accessibles qu'en passant par la racine `Vente`**. Personne ne crée ni ne modifie une enchère directement : on appelle `vente.encherir(...)`.
+Un agrégat n'en contient jamais un autre : une vente garde seulement **l'identifiant** de son vendeur et de ses enchérisseurs, pas leur compte complet.
 
-### 6.2 Commandes de la racine `Vente`
+### Actions sur une vente
 
-| Commande | Effet | Événement de domaine émis |
-|---|---|---|
-| `creer(vendeurId, objet, conditions)` | Crée la vente au statut *En attente de validation* | `VenteCreee` |
-| `valider(administrateurId)` / `refuser(administrateurId, motif)` | Passe à *Programmée* / *Refusée* | `VenteValidee` / `VenteRefusee` |
-| `ouvrir(maintenant)` | Passe à *Ouverte* si la date d'ouverture est atteinte | `VenteOuverte` |
-| `encherir(encherisseurId, montant, maintenant)` | Vérifie INV-04 à INV-06, ajoute l'enchère et applique INV-07 si besoin | `EnchereAcceptee`, éventuellement `VenteProlongee` |
-| `annuler(demandeurId, maintenant)` | Vérifie que le demandeur est le vendeur, puis INV-08 | `VenteAnnulee` |
-| `cloturer(maintenant, solvabilite)` | Refuse si la date de clôture (peut-être repoussée) n'est pas atteinte, puis calcule le `ResultatVente` selon INV-10, en interrogeant `solvabilite` pour chaque enchérisseur examiné | `VenteCloturee` |
+Toutes les actions passent par la racine **Vente**, qui refuse tout ce qui ne respecte pas les règles :
 
-### 6.3 Services de domaine
+- **Créer** (vendeur) : la vente est en attente de validation.
+- **Valider ou refuser** (administrateur).
+- **Ouvrir** (automatique, à la date d'ouverture).
+- **Enchérir** (client) : contrôle de la période, du montant et que l'enchérisseur n'est pas le vendeur ; ajoute 2 minutes si besoin.
+- **Annuler** (vendeur) : seulement si aucune enchère n'a été acceptée.
+- **Clôturer** (automatique, à la date de clôture) : attribue l'objet ou termine la vente sans acquéreur.
 
-Ces règles portent sur **plusieurs agrégats** : elles ne peuvent donc pas être garanties par un seul d'entre eux.
+### Vérifications qui dépassent un agrégat
 
-| Service | Rôle | Règles |
-|---|---|---|
-| `InscriptionClient` | Avant de créer un `Client`, vérifie auprès du dépôt des clients qu'aucun compte n'utilise déjà cet email ou ce numéro de carte d'identité. Refuse l'inscription sinon. | RG-01, RG-03 |
-| `VerificationSolvabilite` | Interroge le système de paiement (via une interface du domaine) pour savoir si un client peut payer un montant. Il est appelé au dépôt de l'enchère, puis à la clôture pour chaque enchérisseur examiné (du plus offrant au moins offrant). | RG-11, RG-14 |
+Deux vérifications ont besoin d'informations que l'agrégat n'a pas. Elles sont confiées à des **services** :
+
+- **InscriptionClient** : à l'inscription, vérifie que l'email et la carte d'identité ne sont pas déjà utilisés par un autre compte.
+- **VerificationSolvabilite** : vérifie qu'un client peut payer, au moment où il enchérit et à la clôture.
 
 ## 7. Diagramme des concepts métier
 
