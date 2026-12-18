@@ -1,6 +1,6 @@
 # Développeur du projet:
-Leo BENAZETH M1 Full Stack
-Enzo LIGEOUR M1 Full Stack
+Leo BENAZETH M1 Full Stack /
+Enzo LIGEOUR M1 Full Stack /
 Omar AMRI M1 Full Stack
 
 # Conceptualisation

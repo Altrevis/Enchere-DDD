@@ -1,0 +1,2301 @@
+{
+  "info": {
+    "name": "Enchère DDD",
+    "description": "Scénarios de test de l'API des ventes aux enchères. Chaque dossier est indépendant et se lance dans l'ordre : il commence par créer sa propre vente si besoin.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Parcours complet",
+      "description": "De la création de la vente aux enchères acceptées.",
+      "item": [
+        {
+          "name": "Créer la vente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(-60));",
+                  "pm.collectionVariables.set('dateCloture', dans(3600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('venteId', pm.response.json().id);",
+                  "pm.test(\"Statut EN_ATTENTE_VALIDATION\", () => pm.expect(pm.response.json().statut).to.eql(\"EN_ATTENTE_VALIDATION\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "description": "Mémorise l'identifiant dans la variable venteId, utilisée par les requêtes suivantes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"Montre ancienne\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": 100,\n  \"incrementMinimal\": 10,\n  \"prixReserve\": 150,\n  \"dateOuverture\": \"{{dateOuverture}}\",\n  \"dateCloture\": \"{{dateCloture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consulter la vente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut EN_ATTENTE_VALIDATION\", () => pm.expect(pm.response.json().statut).to.eql(\"EN_ATTENTE_VALIDATION\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Valider la vente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut PROGRAMMEE\", () => pm.expect(pm.response.json().statut).to.eql(\"PROGRAMMEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/valider",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "valider"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"administrateurId\": \"admin-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ouvrir la vente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut OUVERTE\", () => pm.expect(pm.response.json().statut).to.eql(\"OUVERTE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/ouvrir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "ouvrir"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Montant minimal : 100 €",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Montant minimal de 100\", () => pm.expect(pm.response.json().valeur).to.eql(100));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/montant-minimal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "montant-minimal"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Première enchère au prix de départ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/encheres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "encheres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"client-2\",\n  \"montant\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Montant minimal : 110 €",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Montant minimal de 110\", () => pm.expect(pm.response.json().valeur).to.eql(110));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/montant-minimal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "montant-minimal"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Surenchère égale à l'incrément minimal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/encheres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "encheres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"client-3\",\n  \"montant\": 110\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Consulter la vente et ses enchères",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut OUVERTE\", () => pm.expect(pm.response.json().statut).to.eql(\"OUVERTE\"));",
+                  "pm.test(\"2 enchère(s)\", () => pm.expect(pm.response.json().encheres.length).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Création refusée",
+      "description": "Conditions incohérentes (INV-01) : rien n'est enregistré.",
+      "item": [
+        {
+          "name": "Dates inversées",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(-60));",
+                  "pm.collectionVariables.set('dateCloture', dans(3600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erreur PeriodeVenteInvalide\", () => pm.expect(pm.response.json().erreur).to.eql(\"PeriodeVenteInvalide\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"Montre ancienne\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": 100,\n  \"incrementMinimal\": 10,\n  \"prixReserve\": 150,\n  \"dateOuverture\": \"{{dateCloture}}\",\n  \"dateCloture\": \"{{dateOuverture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Date illisible",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(-60));",
+                  "pm.collectionVariables.set('dateCloture', dans(3600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erreur DateOuvertureInvalide\", () => pm.expect(pm.response.json().erreur).to.eql(\"DateOuvertureInvalide\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"Montre ancienne\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": 100,\n  \"incrementMinimal\": 10,\n  \"prixReserve\": 150,\n  \"dateOuverture\": \"demain\",\n  \"dateCloture\": \"{{dateCloture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Prix de départ négatif",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(-60));",
+                  "pm.collectionVariables.set('dateCloture', dans(3600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erreur ErreurDomaine\", () => pm.expect(pm.response.json().erreur).to.eql(\"ErreurDomaine\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"Montre ancienne\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": -1,\n  \"incrementMinimal\": 10,\n  \"prixReserve\": 150,\n  \"dateOuverture\": \"{{dateOuverture}}\",\n  \"dateCloture\": \"{{dateCloture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Incrément nul",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(-60));",
+                  "pm.collectionVariables.set('dateCloture', dans(3600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erreur ErreurDomaine\", () => pm.expect(pm.response.json().erreur).to.eql(\"ErreurDomaine\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"Montre ancienne\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": 100,\n  \"incrementMinimal\": 0,\n  \"prixReserve\": 150,\n  \"dateOuverture\": \"{{dateOuverture}}\",\n  \"dateCloture\": \"{{dateCloture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Réserve sous le prix de départ",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(-60));",
+                  "pm.collectionVariables.set('dateCloture', dans(3600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erreur ErreurDomaine\", () => pm.expect(pm.response.json().erreur).to.eql(\"ErreurDomaine\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"Montre ancienne\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": 100,\n  \"incrementMinimal\": 10,\n  \"prixReserve\": 99,\n  \"dateOuverture\": \"{{dateOuverture}}\",\n  \"dateCloture\": \"{{dateCloture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Titre vide",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(-60));",
+                  "pm.collectionVariables.set('dateCloture', dans(3600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erreur ErreurDomaine\", () => pm.expect(pm.response.json().erreur).to.eql(\"ErreurDomaine\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": 100,\n  \"incrementMinimal\": 10,\n  \"prixReserve\": 150,\n  \"dateOuverture\": \"{{dateOuverture}}\",\n  \"dateCloture\": \"{{dateCloture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "JSON mal formé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 400', () => pm.response.to.have.status(400));",
+                  "pm.test(\"Erreur RequeteInvalide\", () => pm.expect(pm.response.json().erreur).to.eql(\"RequeteInvalide\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"titre\":",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Vente refusée par l'administrateur",
+      "description": "RG-06, INV-03 : une vente non validée ne s'ouvre pas.",
+      "item": [
+        {
+          "name": "Créer la vente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(-60));",
+                  "pm.collectionVariables.set('dateCloture', dans(3600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('venteId', pm.response.json().id);",
+                  "pm.test(\"Statut EN_ATTENTE_VALIDATION\", () => pm.expect(pm.response.json().statut).to.eql(\"EN_ATTENTE_VALIDATION\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "description": "Mémorise l'identifiant dans la variable venteId, utilisée par les requêtes suivantes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"Montre ancienne\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": 100,\n  \"incrementMinimal\": 10,\n  \"prixReserve\": 150,\n  \"dateOuverture\": \"{{dateOuverture}}\",\n  \"dateCloture\": \"{{dateCloture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ouvrir une vente non validée",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 409', () => pm.response.to.have.status(409));",
+                  "pm.test(\"Erreur TransitionStatutInvalide\", () => pm.expect(pm.response.json().erreur).to.eql(\"TransitionStatutInvalide\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/ouvrir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "ouvrir"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refuser la vente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut REFUSEE\", () => pm.expect(pm.response.json().statut).to.eql(\"REFUSEE\"));",
+                  "pm.test(\"Motif conservé\", () => pm.expect(pm.response.json().motifRefus).to.eql(\"Objet interdit\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/refuser",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "refuser"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"administrateurId\": \"admin-1\",\n  \"motif\": \"Objet interdit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Valider une vente déjà refusée",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 409', () => pm.response.to.have.status(409));",
+                  "pm.test(\"Erreur TransitionStatutInvalide\", () => pm.expect(pm.response.json().erreur).to.eql(\"TransitionStatutInvalide\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/valider",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "valider"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"administrateurId\": \"admin-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Ouverture trop tôt",
+      "description": "La vente ouvre dans une heure.",
+      "item": [
+        {
+          "name": "Créer la vente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(3600));",
+                  "pm.collectionVariables.set('dateCloture', dans(7200));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('venteId', pm.response.json().id);",
+                  "pm.test(\"Statut EN_ATTENTE_VALIDATION\", () => pm.expect(pm.response.json().statut).to.eql(\"EN_ATTENTE_VALIDATION\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "description": "Mémorise l'identifiant dans la variable venteId, utilisée par les requêtes suivantes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"Montre ancienne\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": 100,\n  \"incrementMinimal\": 10,\n  \"prixReserve\": 150,\n  \"dateOuverture\": \"{{dateOuverture}}\",\n  \"dateCloture\": \"{{dateCloture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Valider la vente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut PROGRAMMEE\", () => pm.expect(pm.response.json().statut).to.eql(\"PROGRAMMEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/valider",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "valider"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"administrateurId\": \"admin-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ouvrir avant la date d'ouverture",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 409', () => pm.response.to.have.status(409));",
+                  "pm.test(\"Erreur OuverturePrematuree\", () => pm.expect(pm.response.json().erreur).to.eql(\"OuverturePrematuree\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/ouvrir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "ouvrir"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "La vente est toujours programmée",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut PROGRAMMEE\", () => pm.expect(pm.response.json().statut).to.eql(\"PROGRAMMEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Annulation",
+      "description": "RG-13 : réservée au vendeur, tant qu'aucune enchère n'est acceptée.",
+      "item": [
+        {
+          "name": "Créer la vente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(-60));",
+                  "pm.collectionVariables.set('dateCloture', dans(3600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('venteId', pm.response.json().id);",
+                  "pm.test(\"Statut EN_ATTENTE_VALIDATION\", () => pm.expect(pm.response.json().statut).to.eql(\"EN_ATTENTE_VALIDATION\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "description": "Mémorise l'identifiant dans la variable venteId, utilisée par les requêtes suivantes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"Montre ancienne\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": 100,\n  \"incrementMinimal\": 10,\n  \"prixReserve\": 150,\n  \"dateOuverture\": \"{{dateOuverture}}\",\n  \"dateCloture\": \"{{dateCloture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Annuler par un autre client",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 403', () => pm.response.to.have.status(403));",
+                  "pm.test(\"Erreur AnnulationNonAutorisee\", () => pm.expect(pm.response.json().erreur).to.eql(\"AnnulationNonAutorisee\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/annuler",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "annuler"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"demandeurId\": \"client-2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Annuler par le vendeur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut ANNULEE\", () => pm.expect(pm.response.json().statut).to.eql(\"ANNULEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/annuler",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "annuler"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"demandeurId\": \"vendeur-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Annuler une seconde fois",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 409', () => pm.response.to.have.status(409));",
+                  "pm.test(\"Erreur AnnulationImpossible\", () => pm.expect(pm.response.json().erreur).to.eql(\"AnnulationImpossible\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/annuler",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "annuler"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"demandeurId\": \"vendeur-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. Enchères refusées",
+      "description": "RG-07 à RG-11, RG-13 : la vente reste inchangée après chaque refus.",
+      "item": [
+        {
+          "name": "Créer la vente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(-60));",
+                  "pm.collectionVariables.set('dateCloture', dans(3600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('venteId', pm.response.json().id);",
+                  "pm.test(\"Statut EN_ATTENTE_VALIDATION\", () => pm.expect(pm.response.json().statut).to.eql(\"EN_ATTENTE_VALIDATION\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "description": "Mémorise l'identifiant dans la variable venteId, utilisée par les requêtes suivantes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"Montre ancienne\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": 100,\n  \"incrementMinimal\": 10,\n  \"prixReserve\": 150,\n  \"dateOuverture\": \"{{dateOuverture}}\",\n  \"dateCloture\": \"{{dateCloture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enchérir sur une vente non ouverte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erreur ErreurDomaine\", () => pm.expect(pm.response.json().erreur).to.eql(\"ErreurDomaine\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/encheres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "encheres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"client-2\",\n  \"montant\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Valider la vente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut PROGRAMMEE\", () => pm.expect(pm.response.json().statut).to.eql(\"PROGRAMMEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/valider",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "valider"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"administrateurId\": \"admin-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ouvrir la vente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut OUVERTE\", () => pm.expect(pm.response.json().statut).to.eql(\"OUVERTE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/ouvrir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "ouvrir"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enchère du vendeur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erreur ErreurDomaine\", () => pm.expect(pm.response.json().erreur).to.eql(\"ErreurDomaine\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/encheres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "encheres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"vendeur-1\",\n  \"montant\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Première enchère sous le prix de départ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erreur ErreurDomaine\", () => pm.expect(pm.response.json().erreur).to.eql(\"ErreurDomaine\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/encheres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "encheres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"client-2\",\n  \"montant\": 99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Client insolvable",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erreur ErreurDomaine\", () => pm.expect(pm.response.json().erreur).to.eql(\"ErreurDomaine\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/encheres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "encheres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"client-pauvre\",\n  \"montant\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enchère valide",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/encheres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "encheres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"client-2\",\n  \"montant\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Surenchère sous l'incrément minimal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erreur ErreurDomaine\", () => pm.expect(pm.response.json().erreur).to.eql(\"ErreurDomaine\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/encheres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "encheres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"client-3\",\n  \"montant\": 109\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Annuler après une enchère acceptée",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 409', () => pm.response.to.have.status(409));",
+                  "pm.test(\"Erreur AnnulationApresEnchere\", () => pm.expect(pm.response.json().erreur).to.eql(\"AnnulationApresEnchere\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/annuler",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "annuler"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"demandeurId\": \"vendeur-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "La vente n'a qu'une enchère",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut OUVERTE\", () => pm.expect(pm.response.json().statut).to.eql(\"OUVERTE\"));",
+                  "pm.test(\"1 enchère(s)\", () => pm.expect(pm.response.json().encheres.length).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Prolongation de deux minutes",
+      "description": "RG-12 : la vente se termine dans 90 secondes.",
+      "item": [
+        {
+          "name": "Créer la vente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(-60));",
+                  "pm.collectionVariables.set('dateCloture', dans(90));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('venteId', pm.response.json().id);",
+                  "pm.test(\"Statut EN_ATTENTE_VALIDATION\", () => pm.expect(pm.response.json().statut).to.eql(\"EN_ATTENTE_VALIDATION\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "description": "Mémorise l'identifiant dans la variable venteId, utilisée par les requêtes suivantes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"Montre ancienne\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": 100,\n  \"incrementMinimal\": 10,\n  \"prixReserve\": 150,\n  \"dateOuverture\": \"{{dateOuverture}}\",\n  \"dateCloture\": \"{{dateCloture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Valider la vente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut PROGRAMMEE\", () => pm.expect(pm.response.json().statut).to.eql(\"PROGRAMMEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/valider",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "valider"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"administrateurId\": \"admin-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ouvrir la vente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut OUVERTE\", () => pm.expect(pm.response.json().statut).to.eql(\"OUVERTE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/ouvrir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "ouvrir"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enchérir dans les deux dernières minutes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/encheres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "encheres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"client-2\",\n  \"montant\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "La clôture est repoussée de deux minutes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "const prevue = new Date(pm.collectionVariables.get('dateCloture')).getTime();",
+                  "const reelle = new Date(pm.response.json().dateCloture).getTime();",
+                  "pm.test('Clôture repoussée de 2 minutes', () => pm.expect(reelle - prevue).to.eql(120000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "8. Enchère après la période",
+      "description": "RG-08 : la période de la vente est déjà terminée.",
+      "item": [
+        {
+          "name": "Créer la vente",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dates calculées à partir de maintenant, en secondes",
+                  "const dans = (secondes) => new Date(Date.now() + secondes * 1000).toISOString();",
+                  "pm.collectionVariables.set('dateOuverture', dans(-7200));",
+                  "pm.collectionVariables.set('dateCloture', dans(-3600));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('venteId', pm.response.json().id);",
+                  "pm.test(\"Statut EN_ATTENTE_VALIDATION\", () => pm.expect(pm.response.json().statut).to.eql(\"EN_ATTENTE_VALIDATION\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes"
+              ]
+            },
+            "description": "Mémorise l'identifiant dans la variable venteId, utilisée par les requêtes suivantes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vendeurId\": \"vendeur-1\",\n  \"titre\": \"Montre ancienne\",\n  \"description\": \"Montre à gousset de 1920\",\n  \"prixDepart\": 100,\n  \"incrementMinimal\": 10,\n  \"prixReserve\": 150,\n  \"dateOuverture\": \"{{dateOuverture}}\",\n  \"dateCloture\": \"{{dateCloture}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Valider la vente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut PROGRAMMEE\", () => pm.expect(pm.response.json().statut).to.eql(\"PROGRAMMEE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/valider",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "valider"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"administrateurId\": \"admin-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ouvrir la vente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 200', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Statut OUVERTE\", () => pm.expect(pm.response.json().statut).to.eql(\"OUVERTE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/ouvrir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "ouvrir"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enchérir après la date de clôture",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 422', () => pm.response.to.have.status(422));",
+                  "pm.test(\"Erreur ErreurDomaine\", () => pm.expect(pm.response.json().erreur).to.eql(\"ErreurDomaine\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/{{venteId}}/encheres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "{{venteId}}",
+                "encheres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"client-2\",\n  \"montant\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9. Vente ou route inconnue",
+      "description": "",
+      "item": [
+        {
+          "name": "Consulter une vente inconnue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"Erreur VenteIntrouvable\", () => pm.expect(pm.response.json().erreur).to.eql(\"VenteIntrouvable\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/inconnue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "inconnue"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Enchérir sur une vente inconnue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"Erreur VenteIntrouvable\", () => pm.expect(pm.response.json().erreur).to.eql(\"VenteIntrouvable\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ventes/inconnue/encheres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ventes",
+                "inconnue",
+                "encheres"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"client-2\",\n  \"montant\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Route inconnue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Code 404', () => pm.response.to.have.status(404));",
+                  "pm.test(\"Erreur RouteInconnue\", () => pm.expect(pm.response.json().erreur).to.eql(\"RouteInconnue\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/nimporte-quoi",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "nimporte-quoi"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "venteId",
+      "value": ""
+    },
+    {
+      "key": "dateOuverture",
+      "value": ""
+    },
+    {
+      "key": "dateCloture",
+      "value": ""
+    }
+  ]
+}
