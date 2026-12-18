@@ -4,6 +4,8 @@ import { ConditionsVente } from '../objets-valeurs/conditions-vente.js';
 import { MotifRefus } from '../objets-valeurs/motif-refus.js';
 import { ResultatVente } from '../objets-valeurs/resultat-vente.js';
 import { StatutVente, validerStatutVente } from '../objets-valeurs/statut-vente.js';
+import { OuverturePrematuree } from '../../erreurs/ouverture-prematuree.js';
+import { TransitionStatutInvalide } from '../../erreurs/transition-statut-invalide.js';
 
 /**
  * Racine de l'agrégat Vente.
@@ -70,6 +72,39 @@ export class Vente {
   /** Crée une nouvelle vente, en attente de validation (RG-06). */
   static creer({ objetId, vendeurId, conditions }) {
     return new Vente({ id: randomUUID(), objetId, vendeurId, conditions });
+  }
+
+  valider(administrateurId) {
+    this.#exigerStatut(StatutVente.EN_ATTENTE_VALIDATION, 'valider');
+    this.#administrateurId = validerIdentifiant(administrateurId, "L'administrateur");
+    this.#statut = StatutVente.PROGRAMMEE;
+  }
+
+  refuser(administrateurId, motif = null) {
+    this.#exigerStatut(StatutVente.EN_ATTENTE_VALIDATION, 'refuser');
+    if (motif !== null && !(motif instanceof MotifRefus)) {
+      throw new ErreurDomaine('Le motif de refus est invalide');
+    }
+    this.#administrateurId = validerIdentifiant(administrateurId, "L'administrateur");
+    this.#motifRefus = motif;
+    this.#statut = StatutVente.REFUSEE;
+  }
+
+  ouvrir(maintenant) {
+    this.#exigerStatut(StatutVente.PROGRAMMEE, 'ouvrir');
+    if (!(maintenant instanceof Date) || Number.isNaN(maintenant.getTime())) {
+      throw new ErreurDomaine("L'instant courant doit être une date valide");
+    }
+    if (maintenant < this.#conditions.periode.dateOuverture.valeur) {
+      throw new OuverturePrematuree();
+    }
+    this.#statut = StatutVente.OUVERTE;
+  }
+
+  #exigerStatut(attendu, action) {
+    if (this.#statut !== attendu) {
+      throw new TransitionStatutInvalide(action, this.#statut);
+    }
   }
 
   get id() {
