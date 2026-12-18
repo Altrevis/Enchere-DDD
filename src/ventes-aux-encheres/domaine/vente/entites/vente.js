@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { ErreurDomaine } from '../../../../noyau-partage/domaine/erreurs/erreur-domaine.js';
+import { Identifiant } from '../../../../noyau-partage/domaine/objets-valeurs/identifiant.js';
 import { AnnulationApresEnchere } from '../../erreurs/annulation-apres-enchere.js';
 import { AnnulationImpossible } from '../../erreurs/annulation-impossible.js';
 import { AnnulationNonAutorisee } from '../../erreurs/annulation-non-autorisee.js';
@@ -71,9 +72,10 @@ export class Vente {
     }
 
     this.#id = id;
-    this.#objetId = validerIdentifiant(objetId, "L'objet");
-    this.#vendeurId = validerIdentifiant(vendeurId, 'Le vendeur');
-    this.#administrateurId = administrateurId;
+    this.#objetId = new Identifiant(objetId, "L'objet de la vente");
+    this.#vendeurId = new Identifiant(vendeurId, 'Le vendeur de la vente');
+    this.#administrateurId =
+      administrateurId === null ? null : new Identifiant(administrateurId, "L'administrateur de la vente");
     this.#statut = validerStatutVente(statut);
     this.#motifRefus = motifRefus;
     this.#conditions = conditions;
@@ -110,7 +112,7 @@ export class Vente {
     if (!this.#conditions.periode.contient(maintenant)) {
       throw new ErreurDomaine("L'enchère est en dehors de la période de la vente");
     }
-    if (encherisseurId === this.#vendeurId) {
+    if (encherisseurId === this.#vendeurId.valeur) {
       throw new ErreurDomaine('Le vendeur ne peut pas enchérir sur sa propre vente');
     }
     const minimum = this.montantMinimalProchaineEnchere();
@@ -127,7 +129,7 @@ export class Vente {
 
   valider(administrateurId) {
     this.#exigerStatut(StatutVente.EN_ATTENTE_VALIDATION, 'valider');
-    this.#administrateurId = validerIdentifiant(administrateurId, "L'administrateur");
+    this.#administrateurId = new Identifiant(administrateurId, "L'administrateur de la vente");
     this.#statut = StatutVente.PROGRAMMEE;
   }
 
@@ -136,7 +138,7 @@ export class Vente {
     if (motif !== null && !(motif instanceof MotifRefus)) {
       throw new ErreurDomaine('Le motif de refus est invalide');
     }
-    this.#administrateurId = validerIdentifiant(administrateurId, "L'administrateur");
+    this.#administrateurId = new Identifiant(administrateurId, "L'administrateur de la vente");
     this.#motifRefus = motif;
     this.#statut = StatutVente.REFUSEE;
   }
@@ -163,15 +165,15 @@ export class Vente {
   }
 
   get objetId() {
-    return this.#objetId;
+    return this.#objetId.valeur;
   }
 
   get vendeurId() {
-    return this.#vendeurId;
+    return this.#vendeurId.valeur;
   }
 
   get administrateurId() {
-    return this.#administrateurId;
+    return this.#administrateurId?.valeur ?? null;
   }
 
   get statut() {
@@ -216,7 +218,7 @@ export class Vente {
    * @throws {AnnulationApresEnchere} si une enchère a déjà été acceptée
    */
   annuler(demandeurId) {
-    if (demandeurId !== this.#vendeurId) {
+    if (demandeurId !== this.#vendeurId.valeur) {
       throw new AnnulationNonAutorisee();
     }
     if (!STATUTS_ANNULABLES.includes(this.#statut)) {
@@ -234,13 +236,6 @@ const STATUTS_ANNULABLES = Object.freeze([
   StatutVente.PROGRAMMEE,
   StatutVente.OUVERTE,
 ]);
-
-function validerIdentifiant(valeur, champ) {
-  if (typeof valeur !== 'string' || valeur.trim() === '') {
-    throw new ErreurDomaine(`${champ} de la vente est obligatoire`);
-  }
-  return valeur;
-}
 
 function validerEncheres(encheres) {
   if (!Array.isArray(encheres) || !encheres.every((enchere) => enchere instanceof Enchere)) {
