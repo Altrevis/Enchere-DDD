@@ -1,18 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { ErreurDomaine } from '../../../../noyau-partage/domaine/erreurs/erreur-domaine.js';
+import { ConditionsVente } from '../objets-valeurs/conditions-vente.js';
+import { MotifRefus } from '../objets-valeurs/motif-refus.js';
+import { ResultatVente } from '../objets-valeurs/resultat-vente.js';
+import { StatutVente, validerStatutVente } from '../objets-valeurs/statut-vente.js';
 
-export const StatutVente = Object.freeze({
-  EN_ATTENTE_VALIDATION: 'EN_ATTENTE_VALIDATION',
-  REFUSEE: 'REFUSEE',
-  PROGRAMMEE: 'PROGRAMMEE',
-  OUVERTE: 'OUVERTE',
-  CLOTUREE: 'CLOTUREE',
-  ANNULEE: 'ANNULEE',
-});
-
-const DEVISE_PAR_DEFAUT = 'EUR';
-const LONGUEUR_MAX_MOTIF_REFUS = 500;
-
+/**
+ * Racine de l'agrégat Vente.
+ *
+ * Chaque objet valeur garantit sa propre cohérence, la racine garantit celle de l'ensemble.
+ */
 export class Vente {
   #id;
   #objetId;
@@ -20,15 +17,22 @@ export class Vente {
   #administrateurId;
   #statut;
   #motifRefus;
-  #devise;
-  #prixDepart;
-  #incrementMinimal;
-  #prixReserve;
-  #dateOuverture;
-  #dateCloture;
-  #acquereurId;
-  #montantFinal;
+  #conditions;
+  #resultat;
 
+  /**
+   * Reconstitue une vente existante. Pour une nouvelle vente, utiliser `Vente.creer`.
+   *
+   * @param {object} vente
+   * @param {string} vente.id
+   * @param {string} vente.objetId
+   * @param {string} vente.vendeurId
+   * @param {string|null} [vente.administrateurId]
+   * @param {string} [vente.statut] une valeur de StatutVente
+   * @param {MotifRefus|null} [vente.motifRefus]
+   * @param {ConditionsVente} vente.conditions
+   * @param {ResultatVente|null} [vente.resultat]
+   */
   constructor({
     id,
     objetId,
@@ -36,62 +40,36 @@ export class Vente {
     administrateurId = null,
     statut = StatutVente.EN_ATTENTE_VALIDATION,
     motifRefus = null,
-    devise = DEVISE_PAR_DEFAUT,
-    prixDepart,
-    incrementMinimal,
-    prixReserve = null,
-    dateOuverture,
-    dateCloture,
-    acquereurId = null,
-    montantFinal = null,
+    conditions,
+    resultat = null,
   }) {
+    if (!(conditions instanceof ConditionsVente)) {
+      throw new ErreurDomaine('Les conditions de la vente sont obligatoires');
+    }
+    if (motifRefus !== null && !(motifRefus instanceof MotifRefus)) {
+      throw new ErreurDomaine('Le motif de refus est invalide');
+    }
+    if (resultat !== null && !(resultat instanceof ResultatVente)) {
+      throw new ErreurDomaine('Le résultat de la vente est invalide');
+    }
+    const montantFinal = resultat?.montantFinal ?? null;
+    if (montantFinal !== null && !montantFinal.aMemeDeviseQue(conditions.prixDepart)) {
+      throw new ErreurDomaine('Le montant final doit être dans la devise de la vente');
+    }
+
     this.#id = id;
     this.#objetId = validerIdentifiant(objetId, "L'objet");
     this.#vendeurId = validerIdentifiant(vendeurId, 'Le vendeur');
     this.#administrateurId = administrateurId;
-    this.#statut = validerStatut(statut);
-    this.#motifRefus = validerMotifRefus(motifRefus);
-    this.#devise = validerDevise(devise);
-
-    this.#prixDepart = validerMontant(prixDepart, 'Le prix de départ');
-    this.#incrementMinimal = validerMontant(incrementMinimal, "L'incrément minimal");
-    if (this.#incrementMinimal === 0) {
-      throw new ErreurDomaine("L'incrément minimal doit être strictement positif");
-    }
-    if (prixReserve !== null) {
-      this.#prixReserve = validerMontant(prixReserve, 'Le prix de réserve');
-      if (this.#prixReserve < this.#prixDepart) {
-        throw new ErreurDomaine('Le prix de réserve ne peut pas être inférieur au prix de départ');
-      }
-    } else {
-      this.#prixReserve = null;
-    }
-
-    this.#dateOuverture = validerDate(dateOuverture, "La date d'ouverture");
-    this.#dateCloture = validerDate(dateCloture, 'La date de clôture');
-    if (this.#dateOuverture >= this.#dateCloture) {
-      throw new ErreurDomaine("La date d'ouverture doit être antérieure à la date de clôture");
-    }
-
-    if ((acquereurId === null) !== (montantFinal === null)) {
-      throw new ErreurDomaine("L'acquéreur et le montant final doivent être renseignés ensemble");
-    }
-    this.#acquereurId = acquereurId;
-    this.#montantFinal = montantFinal === null ? null : validerMontant(montantFinal, 'Le montant final');
+    this.#statut = validerStatutVente(statut);
+    this.#motifRefus = motifRefus;
+    this.#conditions = conditions;
+    this.#resultat = resultat;
   }
 
-  static creer({ objetId, vendeurId, devise, prixDepart, incrementMinimal, prixReserve, dateOuverture, dateCloture }) {
-    return new Vente({
-      id: randomUUID(),
-      objetId,
-      vendeurId,
-      devise,
-      prixDepart,
-      incrementMinimal,
-      prixReserve,
-      dateOuverture,
-      dateCloture,
-    });
+  /** Crée une nouvelle vente, en attente de validation (RG-06). */
+  static creer({ objetId, vendeurId, conditions }) {
+    return new Vente({ id: randomUUID(), objetId, vendeurId, conditions });
   }
 
   get id() {
@@ -114,40 +92,19 @@ export class Vente {
     return this.#statut;
   }
 
+  /** @returns {MotifRefus|null} */
   get motifRefus() {
     return this.#motifRefus;
   }
 
-  get devise() {
-    return this.#devise;
+  /** @returns {ConditionsVente} */
+  get conditions() {
+    return this.#conditions;
   }
 
-  get prixDepart() {
-    return this.#prixDepart;
-  }
-
-  get incrementMinimal() {
-    return this.#incrementMinimal;
-  }
-
-  get prixReserve() {
-    return this.#prixReserve;
-  }
-
-  get dateOuverture() {
-    return new Date(this.#dateOuverture);
-  }
-
-  get dateCloture() {
-    return new Date(this.#dateCloture);
-  }
-
-  get acquereurId() {
-    return this.#acquereurId;
-  }
-
-  get montantFinal() {
-    return this.#montantFinal;
+  /** @returns {ResultatVente|null} null tant que la vente n'a pas de résultat */
+  get resultat() {
+    return this.#resultat;
   }
 }
 
@@ -156,48 +113,4 @@ function validerIdentifiant(valeur, champ) {
     throw new ErreurDomaine(`${champ} de la vente est obligatoire`);
   }
   return valeur;
-}
-
-function validerStatut(statut) {
-  if (!Object.values(StatutVente).includes(statut)) {
-    throw new ErreurDomaine(`Statut de vente inconnu : ${statut}`);
-  }
-  return statut;
-}
-
-function validerMotifRefus(motif) {
-  if (motif === null) {
-    return null;
-  }
-  if (typeof motif !== 'string' || motif.trim() === '') {
-    throw new ErreurDomaine('Le motif de refus ne peut pas être vide');
-  }
-  if (motif.trim().length > LONGUEUR_MAX_MOTIF_REFUS) {
-    throw new ErreurDomaine(`Le motif de refus ne peut pas dépasser ${LONGUEUR_MAX_MOTIF_REFUS} caractères`);
-  }
-  return motif.trim();
-}
-
-function validerDevise(devise) {
-  if (typeof devise !== 'string' || !/^[A-Z]{3}$/.test(devise)) {
-    throw new ErreurDomaine('La devise doit être un code ISO de 3 lettres majuscules');
-  }
-  return devise;
-}
-
-function validerMontant(valeur, champ) {
-  if (typeof valeur !== 'number' || !Number.isFinite(valeur)) {
-    throw new ErreurDomaine(`${champ} doit être un nombre`);
-  }
-  if (valeur < 0) {
-    throw new ErreurDomaine(`${champ} ne peut pas être négatif`);
-  }
-  return valeur;
-}
-
-function validerDate(valeur, champ) {
-  if (!(valeur instanceof Date) || Number.isNaN(valeur.getTime())) {
-    throw new ErreurDomaine(`${champ} doit être une date valide`);
-  }
-  return new Date(valeur);
 }
