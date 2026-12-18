@@ -1,4 +1,4 @@
-import { ErreurDomaine } from '../../../noyau-partage/erreurs/erreur-domaine.js'
+import { ErreurDomaine } from '../../../noyau-partage/domaine/erreurs/erreur-domaine.js'
 
 export class TransitionStatutInvalide extends ErreurDomaine {
     constructor(action, statut) {
