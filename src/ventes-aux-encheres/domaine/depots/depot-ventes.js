@@ -16,4 +16,25 @@ export class DepotVentes {
   async ajouter(_vente, _objet) {
     throw new Error(`${this.constructor.name} doit implémenter ajouter()`);
   }
+
+  /**
+   * @param {string} _id
+   * @returns {Promise<import('../vente/entites/vente.js').Vente|null>} null si elle n'existe pas.
+   */
+  async trouverParId(_id) {
+    throw new Error(`${this.constructor.name} doit implémenter trouverParId()`);
+  }
+
+  /**
+   * Enregistre les changements d'une vente existante, avec ses enchères.
+   *
+   * L'implémentation doit refuser l'enregistrement si la vente a été modifiée depuis sa
+   * lecture : deux enchères simultanées ne doivent pas être acceptées toutes les deux.
+   *
+   * @param {import('../vente/entites/vente.js').Vente} _vente
+   * @returns {Promise<void>}
+   */
+  async enregistrer(_vente) {
+    throw new Error(`${this.constructor.name} doit implémenter enregistrer()`);
+  }
 }

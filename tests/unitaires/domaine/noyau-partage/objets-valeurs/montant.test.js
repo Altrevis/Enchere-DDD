@@ -39,6 +39,16 @@ describe('Montant', () => {
     expect(() => new Montant(100).estSuperieurOuEgalA(new Montant(1, 'USD'))).toThrow(ErreurDomaine);
   });
 
+  it('accepte deux décimales et refuse au-delà', () => {
+    expect(new Montant(1234567.89).valeur).toBe(1234567.89);
+    expect(() => new Montant(10.005)).toThrow(ErreurDomaine);
+  });
+
+  it("s'ajoute à un montant de même devise, sans erreur d'arrondi", () => {
+    expect(new Montant(1.1).ajouter(new Montant(2.2)).egale(new Montant(3.3))).toBe(true);
+    expect(() => new Montant(1).ajouter(new Montant(1, 'USD'))).toThrow(ErreurDomaine);
+  });
+
   it('est égal à un montant de même valeur et de même devise seulement', () => {
     expect(new Montant(100).egale(new Montant(100))).toBe(true);
     expect(new Montant(100).egale(new Montant(101))).toBe(false);

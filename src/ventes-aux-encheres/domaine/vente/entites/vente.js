@@ -4,6 +4,7 @@ import { ConditionsVente } from '../objets-valeurs/conditions-vente.js';
 import { MotifRefus } from '../objets-valeurs/motif-refus.js';
 import { ResultatVente } from '../objets-valeurs/resultat-vente.js';
 import { StatutVente, validerStatutVente } from '../objets-valeurs/statut-vente.js';
+import { Enchere } from './enchere.js';
 import { OuverturePrematuree } from '../../erreurs/ouverture-prematuree.js';
 import { TransitionStatutInvalide } from '../../erreurs/transition-statut-invalide.js';
 
@@ -20,6 +21,7 @@ export class Vente {
   #statut;
   #motifRefus;
   #conditions;
+  #encheres;
   #resultat;
 
   /**
@@ -33,6 +35,7 @@ export class Vente {
    * @param {string} [vente.statut] une valeur de StatutVente
    * @param {MotifRefus|null} [vente.motifRefus]
    * @param {ConditionsVente} vente.conditions
+   * @param {Enchere[]} [vente.encheres] de la plus ancienne à la plus récente
    * @param {ResultatVente|null} [vente.resultat]
    */
   constructor({
@@ -43,6 +46,7 @@ export class Vente {
     statut = StatutVente.EN_ATTENTE_VALIDATION,
     motifRefus = null,
     conditions,
+    encheres = [],
     resultat = null,
   }) {
     if (!(conditions instanceof ConditionsVente)) {
@@ -66,12 +70,53 @@ export class Vente {
     this.#statut = validerStatutVente(statut);
     this.#motifRefus = motifRefus;
     this.#conditions = conditions;
+    this.#encheres = validerEncheres(encheres);
     this.#resultat = resultat;
   }
 
   /** Crée une nouvelle vente, en attente de validation (RG-06). */
   static creer({ objetId, vendeurId, conditions }) {
     return new Vente({ id: randomUUID(), objetId, vendeurId, conditions });
+  }
+
+  /** @returns {Montant} le montant à partir duquel la prochaine enchère peut être acceptée (INV-05). */
+  montantMinimalProchaineEnchere() {
+    return this.#conditions.montantMinimal(this.meilleureEnchere?.montant ?? null);
+  }
+
+  /**
+   * Accepte l'enchère d'un client, qui devient enchérisseur sur cette vente.
+   * Elle devient la meilleure enchère, et prolonge la vente si la clôture est proche (INV-07).
+   *
+   * @param {object} offre
+   * @param {string} offre.encherisseurId
+   * @param {Montant} offre.montant
+   * @param {Date} offre.maintenant
+   * @returns {Enchere} l'enchère acceptée.
+   * @throws {ErreurDomaine} si l'enchère est refusée : la vente reste alors inchangée.
+   */
+  encherir({ encherisseurId, montant, maintenant }) {
+    const enchere = new Enchere({ encherisseurId, montant, dateDepot: maintenant });
+
+    if (this.#statut !== StatutVente.OUVERTE) {
+      throw new ErreurDomaine("La vente n'est pas ouverte");
+    }
+    if (!this.#conditions.periode.contient(maintenant)) {
+      throw new ErreurDomaine("L'enchère est en dehors de la période de la vente");
+    }
+    if (encherisseurId === this.#vendeurId) {
+      throw new ErreurDomaine('Le vendeur ne peut pas enchérir sur sa propre vente');
+    }
+    const minimum = this.montantMinimalProchaineEnchere();
+    if (!montant.estSuperieurOuEgalA(minimum)) {
+      throw new ErreurDomaine(`L'enchère doit être d'au moins ${minimum.valeur} ${minimum.devise}`);
+    }
+
+    if (this.#conditions.periode.estDansLesDeuxDernieresMinutes(maintenant)) {
+      this.#conditions = this.#conditions.prolonger();
+    }
+    this.#encheres.push(enchere);
+    return enchere;
   }
 
   valider(administrateurId) {
@@ -137,6 +182,16 @@ export class Vente {
     return this.#conditions;
   }
 
+  /** @returns {Enchere[]} une copie, de la plus ancienne à la plus récente */
+  get encheres() {
+    return [...this.#encheres];
+  }
+
+  /** @returns {Enchere|null} la dernière acceptée, car les montants sont strictement croissants */
+  get meilleureEnchere() {
+    return this.#encheres.at(-1) ?? null;
+  }
+
   /** @returns {ResultatVente|null} null tant que la vente n'a pas de résultat */
   get resultat() {
     return this.#resultat;
@@ -148,4 +203,17 @@ function validerIdentifiant(valeur, champ) {
     throw new ErreurDomaine(`${champ} de la vente est obligatoire`);
   }
   return valeur;
+}
+
+function validerEncheres(encheres) {
+  if (!Array.isArray(encheres) || !encheres.every((enchere) => enchere instanceof Enchere)) {
+    throw new ErreurDomaine('Les enchères de la vente sont invalides');
+  }
+  const croissantes = encheres.every(
+    (enchere, i) => i === 0 || !encheres[i - 1].montant.estSuperieurOuEgalA(enchere.montant),
+  );
+  if (!croissantes) {
+    throw new ErreurDomaine('Les enchères de la vente doivent être strictement croissantes');
+  }
+  return [...encheres];
 }

@@ -23,6 +23,9 @@ export class Montant {
     if (valeur < 0) {
       throw new ErreurDomaine('Un montant ne peut pas être négatif');
     }
+    if (arrondirAuCentime(valeur) !== valeur) {
+      throw new ErreurDomaine('Un montant ne peut pas avoir plus de deux décimales');
+    }
     if (typeof devise !== 'string' || !/^[A-Z]{3}$/.test(devise)) {
       throw new ErreurDomaine('La devise doit être un code ISO de 3 lettres majuscules');
     }
@@ -59,8 +62,25 @@ export class Montant {
     return this.#valeur >= autre.#valeur;
   }
 
+  /**
+   * @param {Montant} autre
+   * @returns {Montant} un nouveau montant, égal à la somme des deux.
+   * @throws {ErreurDomaine} si les devises sont différentes.
+   */
+  ajouter(autre) {
+    if (!this.aMemeDeviseQue(autre)) {
+      throw new ErreurDomaine("Impossible d'additionner des montants de devises différentes");
+    }
+    return new Montant(arrondirAuCentime(this.#valeur + autre.#valeur), this.#devise);
+  }
+
   /** @returns {boolean} vrai si `autre` est un Montant de même valeur et de même devise. */
   egale(autre) {
     return autre instanceof Montant && autre.#valeur === this.#valeur && autre.#devise === this.#devise;
   }
+}
+
+/** Évite les erreurs des nombres à virgule : 1.1 + 2.2 vaut 3.3 et non 3.3000000000000003. */
+function arrondirAuCentime(valeur) {
+  return Math.round(valeur * 100) / 100;
 }
