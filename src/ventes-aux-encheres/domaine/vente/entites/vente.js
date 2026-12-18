@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { ErreurDomaine } from '../../../../noyau-partage/domaine/erreurs/erreur-domaine.js';
+import { DateCloture } from '../objets-valeurs/date-cloture.js';
+import { DateOuverture } from '../objets-valeurs/date-ouverture.js';
+import { PeriodeVente } from '../objets-valeurs/periode-vente.js';
 
 export const StatutVente = Object.freeze({
   EN_ATTENTE_VALIDATION: 'EN_ATTENTE_VALIDATION',
@@ -24,8 +27,7 @@ export class Vente {
   #prixDepart;
   #incrementMinimal;
   #prixReserve;
-  #dateOuverture;
-  #dateCloture;
+  #periode;
   #acquereurId;
   #montantFinal;
 
@@ -67,11 +69,7 @@ export class Vente {
       this.#prixReserve = null;
     }
 
-    this.#dateOuverture = validerDate(dateOuverture, "La date d'ouverture");
-    this.#dateCloture = validerDate(dateCloture, 'La date de clôture');
-    if (this.#dateOuverture >= this.#dateCloture) {
-      throw new ErreurDomaine("La date d'ouverture doit être antérieure à la date de clôture");
-    }
+    this.#periode = new PeriodeVente(new DateOuverture(dateOuverture), new DateCloture(dateCloture));
 
     if ((acquereurId === null) !== (montantFinal === null)) {
       throw new ErreurDomaine("L'acquéreur et le montant final doivent être renseignés ensemble");
@@ -134,12 +132,17 @@ export class Vente {
     return this.#prixReserve;
   }
 
+  /** @returns {PeriodeVente} */
+  get periode() {
+    return this.#periode;
+  }
+
   get dateOuverture() {
-    return new Date(this.#dateOuverture);
+    return this.#periode.dateOuverture.valeur;
   }
 
   get dateCloture() {
-    return new Date(this.#dateCloture);
+    return this.#periode.dateCloture.valeur;
   }
 
   get acquereurId() {
@@ -193,11 +196,4 @@ function validerMontant(valeur, champ) {
     throw new ErreurDomaine(`${champ} ne peut pas être négatif`);
   }
   return valeur;
-}
-
-function validerDate(valeur, champ) {
-  if (!(valeur instanceof Date) || Number.isNaN(valeur.getTime())) {
-    throw new ErreurDomaine(`${champ} doit être une date valide`);
-  }
-  return new Date(valeur);
 }

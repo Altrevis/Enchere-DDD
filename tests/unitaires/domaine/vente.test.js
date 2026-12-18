@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ErreurDomaine } from '../../../src/noyau-partage/domaine/erreurs/erreur-domaine.js';
+import { DateClotureInvalide } from '../../../src/ventes-aux-encheres/domaine/erreurs/date-cloture-invalide.js';
+import { DateOuvertureInvalide } from '../../../src/ventes-aux-encheres/domaine/erreurs/date-ouverture-invalide.js';
+import { PeriodeVenteInvalide } from '../../../src/ventes-aux-encheres/domaine/erreurs/periode-vente-invalide.js';
 import { StatutVente, Vente } from '../../../src/ventes-aux-encheres/domaine/vente/entites/vente.js';
+import { PeriodeVente } from '../../../src/ventes-aux-encheres/domaine/vente/objets-valeurs/periode-vente.js';
 
 const conditions = (surcharges = {}) => ({
   objetId: 'objet-1',
@@ -77,11 +81,23 @@ describe('Refuser des conditions incohérentes (INV-01)', () => {
   ])('refuse des dates %s', (_, ouverture, cloture) => {
     expect(() =>
       Vente.creer(conditions({ dateOuverture: new Date(ouverture), dateCloture: new Date(cloture) })),
-    ).toThrow(ErreurDomaine);
+    ).toThrow(PeriodeVenteInvalide);
   });
 
-  it.each([undefined, '2027-01-01', new Date('invalide')])('refuse une date invalide : %j', (dateOuverture) => {
-    expect(() => Vente.creer(conditions({ dateOuverture }))).toThrow(ErreurDomaine);
+  it.each([undefined, '2027-01-01', new Date('invalide')])("refuse une date d'ouverture invalide : %j", (dateOuverture) => {
+    expect(() => Vente.creer(conditions({ dateOuverture }))).toThrow(DateOuvertureInvalide);
+  });
+
+  it.each([undefined, '2027-01-08', new Date('invalide')])('refuse une date de clôture invalide : %j', (dateCloture) => {
+    expect(() => Vente.creer(conditions({ dateCloture }))).toThrow(DateClotureInvalide);
+  });
+
+  it('expose sa période de vente comme objet valeur', () => {
+    const vente = Vente.creer(conditions());
+
+    expect(vente.periode).toBeInstanceOf(PeriodeVente);
+    expect(vente.periode.dateOuverture.valeur).toEqual(new Date('2027-01-01T10:00:00Z'));
+    expect(vente.periode.dateCloture.valeur).toEqual(new Date('2027-01-08T10:00:00Z'));
   });
 });
 
