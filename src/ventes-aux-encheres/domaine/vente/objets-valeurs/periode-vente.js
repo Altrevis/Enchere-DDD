@@ -4,6 +4,8 @@ import { DateClotureInvalide } from '../../erreurs/date-cloture-invalide.js';
 import { DateOuvertureInvalide } from '../../erreurs/date-ouverture-invalide.js';
 import { PeriodeVenteInvalide } from '../../erreurs/periode-vente-invalide.js';
 
+const DEUX_MINUTES = 2 * 60 * 1000;
+
 /**
  * Objet valeur : période pendant laquelle une vente accepte des enchères.
  *
@@ -45,6 +47,28 @@ export class PeriodeVente {
   /** @returns {DateCloture} */
   get dateCloture() {
     return this.#dateCloture;
+  }
+
+  /**
+   * @param {Date} instant
+   * @returns {boolean} vrai de l'ouverture incluse à la clôture exclue (RG-08).
+   */
+  contient(instant) {
+    return instant >= this.#dateOuverture.valeur && instant < this.#dateCloture.valeur;
+  }
+
+  /**
+   * @param {Date} instant
+   * @returns {boolean} vrai si l'instant est à moins de deux minutes de la clôture (RG-12).
+   */
+  estDansLesDeuxDernieresMinutes(instant) {
+    return this.contient(instant) && this.#dateCloture.valeur - instant < DEUX_MINUTES;
+  }
+
+  /** @returns {PeriodeVente} une nouvelle période, dont la clôture est repoussée de deux minutes. */
+  prolonger() {
+    const nouvelleCloture = new Date(this.#dateCloture.valeur.getTime() + DEUX_MINUTES);
+    return new PeriodeVente(this.#dateOuverture, new DateCloture(nouvelleCloture));
   }
 
   /** @returns {boolean} vrai si `autre` est une PeriodeVente aux mêmes dates. */

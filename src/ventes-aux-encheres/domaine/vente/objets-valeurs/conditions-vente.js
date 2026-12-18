@@ -70,6 +70,24 @@ export class ConditionsVente {
     return this.#periode;
   }
 
+  /**
+   * @param {Montant|null} meilleurMontant montant de la meilleure enchère, null s'il n'y en a pas
+   * @returns {Montant} le montant minimal de la prochaine enchère (RG-09, RG-10).
+   */
+  montantMinimal(meilleurMontant) {
+    return meilleurMontant === null ? this.#prixDepart : meilleurMontant.ajouter(this.#incrementMinimal);
+  }
+
+  /** @returns {ConditionsVente} les mêmes conditions, avec une période prolongée (INV-07). */
+  prolonger() {
+    return new ConditionsVente({
+      prixDepart: this.#prixDepart,
+      incrementMinimal: this.#incrementMinimal,
+      prixReserve: this.#prixReserve,
+      periode: this.#periode.prolonger(),
+    });
+  }
+
   /** @returns {boolean} vrai si `autre` contient exactement les mêmes conditions. */
   egale(autre) {
     return (
