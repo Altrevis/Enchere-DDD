@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { ErreurDomaine } from '../../../../noyau-partage/domaine/erreurs/erreur-domaine.js';
+import { AnnulationApresEnchere } from '../../erreurs/annulation-apres-enchere.js';
+import { AnnulationImpossible } from '../../erreurs/annulation-impossible.js';
+import { AnnulationNonAutorisee } from '../../erreurs/annulation-non-autorisee.js';
 import { ConditionsVente } from '../objets-valeurs/conditions-vente.js';
 import { MotifRefus } from '../objets-valeurs/motif-refus.js';
 import { ResultatVente } from '../objets-valeurs/resultat-vente.js';
@@ -58,6 +61,10 @@ export class Vente {
     if (resultat !== null && !(resultat instanceof ResultatVente)) {
       throw new ErreurDomaine('Le résultat de la vente est invalide');
     }
+    this.#encheres = validerEncheres(encheres);
+    if (!this.#encheres.every((enchere) => enchere.montant.aMemeDeviseQue(conditions.prixDepart))) {
+      throw new ErreurDomaine('Les enchères doivent être dans la devise de la vente');
+    }
     const montantFinal = resultat?.montantFinal ?? null;
     if (montantFinal !== null && !montantFinal.aMemeDeviseQue(conditions.prixDepart)) {
       throw new ErreurDomaine('Le montant final doit être dans la devise de la vente');
@@ -70,7 +77,6 @@ export class Vente {
     this.#statut = validerStatutVente(statut);
     this.#motifRefus = motifRefus;
     this.#conditions = conditions;
-    this.#encheres = validerEncheres(encheres);
     this.#resultat = resultat;
   }
 
@@ -196,7 +202,38 @@ export class Vente {
   get resultat() {
     return this.#resultat;
   }
+
+  /**
+   * Le vendeur annule sa vente
+   *
+   * Possible tant que la vente est en attente de validation, programmée ou ouverte,
+   * et qu'aucune enchère n'a été acceptée.
+   * En cas de refus, la vente reste inchangée.
+   *
+   * @param {string} demandeurId le client qui demande l'annulation
+   * @throws {AnnulationNonAutorisee} si le demandeur n'est pas le vendeur
+   * @throws {AnnulationImpossible} si la vente est clôturée, refusée ou déjà annulée
+   * @throws {AnnulationApresEnchere} si une enchère a déjà été acceptée
+   */
+  annuler(demandeurId) {
+    if (demandeurId !== this.#vendeurId) {
+      throw new AnnulationNonAutorisee();
+    }
+    if (!STATUTS_ANNULABLES.includes(this.#statut)) {
+      throw new AnnulationImpossible();
+    }
+    if (this.#encheres.length > 0) {
+      throw new AnnulationApresEnchere();
+    }
+    this.#statut = StatutVente.ANNULEE;
+  }
 }
+
+const STATUTS_ANNULABLES = Object.freeze([
+  StatutVente.EN_ATTENTE_VALIDATION,
+  StatutVente.PROGRAMMEE,
+  StatutVente.OUVERTE,
+]);
 
 function validerIdentifiant(valeur, champ) {
   if (typeof valeur !== 'string' || valeur.trim() === '') {
